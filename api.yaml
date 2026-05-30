@@ -1,0 +1,472 @@
+openapi: 3.0.3
+info:
+  title: Library API - Mock
+  description: Mock API бібліотеки з прикладами відповідей
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:4010
+    description: Prism Mock Server
+
+components:
+  schemas:
+    UserCreate:
+      type: object
+      required: [username, email, password]
+      properties:
+        username:
+          type: string
+          example: testuser
+        email:
+          type: string
+          format: email
+          example: test@example.com
+        full_name:
+          type: string
+          example: Test User
+        password:
+          type: string
+          example: password123
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "6a18b36acf8a55da0035249c"
+        username:
+          type: string
+          example: testuser
+        email:
+          type: string
+          example: test@example.com
+        full_name:
+          type: string
+          example: Test User
+        is_active:
+          type: boolean
+          example: true
+        role:
+          type: string
+          example: user
+
+    Token:
+      type: object
+      properties:
+        access_token:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMTIzIn0.abc"
+        refresh_token:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMTIzIiwidHlwZSI6InJlZnJlc2gifQ.xyz"
+        token_type:
+          type: string
+          example: bearer
+
+    TokenRefresh:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMTIzIiwidHlwZSI6InJlZnJlc2gifQ.xyz"
+
+    BookCreate:
+      type: object
+      required: [title, author, status, year]
+      properties:
+        title:
+          type: string
+          example: Kobzar
+        author:
+          type: string
+          example: Taras Shevchenko
+        description:
+          type: string
+          example: Collection of poems
+        status:
+          type: string
+          enum: [available, issued]
+          example: available
+        year:
+          type: integer
+          example: 1840
+
+    BookResponse:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: "6a18c0864b3fbaae694dbeec"
+        title:
+          type: string
+          example: Kobzar
+        author:
+          type: string
+          example: Taras Shevchenko
+        description:
+          type: string
+          example: Collection of poems
+        status:
+          type: string
+          enum: [available, issued]
+          example: available
+        year:
+          type: integer
+          example: 1840
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-05-29T10:00:00Z"
+
+    BookListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookResponse'
+        limit:
+          type: integer
+          example: 10
+        offset:
+          type: integer
+          example: 0
+        total:
+          type: integer
+          example: 2
+
+    ErrorDetail:
+      type: object
+      properties:
+        detail:
+          type: string
+
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+            examples:
+              new_user:
+                summary: New user registration
+                value:
+                  username: testuser
+                  email: test@example.com
+                  full_name: Test User
+                  password: password123
+      responses:
+        '200':
+          description: User successfully registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+              examples:
+                success:
+                  summary: Registered user
+                  value:
+                    id: "6a18b36acf8a55da0035249c"
+                    username: testuser
+                    email: test@example.com
+                    full_name: Test User
+                    is_active: true
+                    role: user
+        '400':
+          description: Username already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                already_exists:
+                  value:
+                    detail: "Username already registered"
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Login and get JWT tokens
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                  example: testuser
+                password:
+                  type: string
+                  example: password123
+      responses:
+        '200':
+          description: JWT tokens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+              examples:
+                success:
+                  summary: Access and refresh tokens
+                  value:
+                    access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMTIzIn0.abc"
+                    refresh_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMTIzIiwidHlwZSI6InJlZnJlc2gifQ.xyz"
+                    token_type: bearer
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                wrong_credentials:
+                  value:
+                    detail: "Incorrect username or password"
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Refresh access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+            examples:
+              refresh_request:
+                value:
+                  refresh_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMTIzIiwidHlwZSI6InJlZnJlc2gifQ.xyz"
+      responses:
+        '200':
+          description: New access token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+              examples:
+                success:
+                  value:
+                    access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMTIzIn0.newtoken"
+                    refresh_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMTIzIiwidHlwZSI6InJlZnJlc2gifQ.xyz"
+                    token_type: bearer
+        '401':
+          description: Invalid refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                invalid:
+                  value:
+                    detail: "Invalid refresh token"
+
+  /books/:
+    get:
+      tags: [books]
+      summary: Get list of books with pagination
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+          example: 10
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+          example: 0
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [available, issued]
+        - name: author
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of books
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookListResponse'
+              examples:
+                books_list:
+                  summary: Two books example
+                  value:
+                    items:
+                      - _id: "6a18c0864b3fbaae694dbeec"
+                        title: Kobzar
+                        author: Taras Shevchenko
+                        description: Collection of poems
+                        status: available
+                        year: 1840
+                        created_at: "2026-05-29T10:00:00Z"
+                      - _id: "6a18c0864b3fbaae694dbeed"
+                        title: Lisova Pisnia
+                        author: Lesia Ukrainka
+                        description: Drama-fairy tale
+                        status: issued
+                        year: 1911
+                        created_at: "2026-05-29T11:00:00Z"
+                    limit: 10
+                    offset: 0
+                    total: 2
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                unauthorized:
+                  value:
+                    detail: "Not authenticated"
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                rate_limited:
+                  value:
+                    detail: "Rate limit exceeded. Max 10 requests per minute."
+
+    post:
+      tags: [books]
+      summary: Create a new book
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookCreate'
+            examples:
+              new_book:
+                summary: New book
+                value:
+                  title: Kobzar
+                  author: Taras Shevchenko
+                  description: Collection of poems
+                  status: available
+                  year: 1840
+      responses:
+        '201':
+          description: Book created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookResponse'
+              examples:
+                created:
+                  summary: Created book
+                  value:
+                    _id: "6a18c0864b3fbaae694dbeec"
+                    title: Kobzar
+                    author: Taras Shevchenko
+                    description: Collection of poems
+                    status: available
+                    year: 1840
+                    created_at: "2026-05-29T10:00:00Z"
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                unauthorized:
+                  value:
+                    detail: "Not authenticated"
+
+  /books/{book_id}:
+    get:
+      tags: [books]
+      summary: Get book by ID
+      parameters:
+        - name: book_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "6a18c0864b3fbaae694dbeec"
+      responses:
+        '200':
+          description: Book found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookResponse'
+              examples:
+                found:
+                  summary: Book details
+                  value:
+                    _id: "6a18c0864b3fbaae694dbeec"
+                    title: Kobzar
+                    author: Taras Shevchenko
+                    description: Collection of poems
+                    status: available
+                    year: 1840
+                    created_at: "2026-05-29T10:00:00Z"
+        '404':
+          description: Book not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                not_found:
+                  value:
+                    detail: "Book not found"
+
+    delete:
+      tags: [books]
+      summary: Delete book by ID
+      parameters:
+        - name: book_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "6a18c0864b3fbaae694dbeec"
+      responses:
+        '200':
+          description: Book deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              examples:
+                deleted:
+                  value:
+                    message: "Book deleted"
+        '404':
+          description: Book not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+              examples:
+                not_found:
+                  value:
+                    detail: "Book not found"
